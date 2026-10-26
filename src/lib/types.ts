@@ -333,4 +333,6 @@ export type NovoPedidoInput = {
   vendedorId?: string;
   convenioId?: string; // só balcão/agência
   pagoNoAto?: boolean; // balcão: dinheiro/cartão recebidos na hora
+  descontoLivre?: { tipo: "PERCENTUAL" | "VALOR"; valor: number }; // só balcão: abate das passagens, rateado
+  taxaEmbarque?: { cobrar: boolean; valor: number }; // só balcão: substitui a taxa do porto de embarque nesta venda
 };

@@ -71,6 +71,8 @@ export async function criarPedidoBalcao(payload: {
   compradorTelefone: string;
   metodoPagamento?: string;
   convenioId?: string;
+  descontoLivre?: { tipo: "PERCENTUAL" | "VALOR"; valor: number };
+  taxaEmbarque?: { cobrar: boolean; valor: number };
   passageiros: Array<{
     nome: string;
     documento: string;
@@ -91,6 +93,8 @@ export async function criarPedidoBalcao(payload: {
       comprador_telefone: payload.compradorTelefone,
       metodo_pagamento: payload.metodoPagamento || "DINHEIRO",
       convenio_id: payload.convenioId || null,
+      ...(payload.descontoLivre ? { desconto_livre: payload.descontoLivre } : {}),
+      ...(payload.taxaEmbarque ? { taxa_embarque: payload.taxaEmbarque } : {}),
       passageiros: payload.passageiros.map((p) => ({
         nome: p.nome,
         documento: p.documento,

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
-import { ArrowRight, Armchair, Banknote, Calendar, Check, Clock, CreditCard, Loader2, Minus, Phone, Plus, QrCode, RefreshCw, Search, Ship, Sparkles, Ticket, Trash2, TriangleAlert, User, X } from "lucide-react";
+import { ArrowRight, Armchair, Banknote, Calendar, Check, Clock, CreditCard, Loader2, Minus, Percent, Phone, Plus, QrCode, RefreshCw, Search, Ship, Sparkles, Ticket, Trash2, TriangleAlert, User, X } from "lucide-react";
 import { Combobox } from "./combobox";
 import { QR } from "./qr";
 import { SeatMap } from "./seat-map";
@@ -36,6 +36,7 @@ type Props = {
   destinoOrdem: number;
   valor: number;
   taxa: number;
+  porto: string; // porto de embarque do trecho (onde a taxa é cobrada)
   assentos: Assento[];
   colunas: number;
   ocupados: string[];
@@ -59,6 +60,9 @@ type Props = {
 type Pax = { key: number; assentoId?: string; comodoId: string; nome: string; documento: string; nascimento?: string; telefone?: string; tipo: TipoPassageiro };
 type Modo = "auto" | "mapa";
 type Passo = 1 | 2 | 3;
+type TipoDesconto = "PERCENTUAL" | "VALOR";
+
+const num = (v: string) => Math.max(0, Number(v.replace(",", ".")) || 0);
 
 const campo = "w-full rounded-full border border-transparent bg-slate-100 py-3 pr-4 pl-11 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-rio-600 focus:ring-4 focus:ring-rio-500/15";
 const rotulo = "mb-1.5 block text-sm font-semibold text-rio-700";
@@ -73,6 +77,10 @@ export function BalcaoFlow(p: Props) {
   const [comprador, setComprador] = useState({ nome: "", email: "", telefone: "" });
   const [metodo, setMetodo] = useState<MetodoPagamento>("DINHEIRO");
   const [convenioId, setConvenioId] = useState("");
+  const [descTipo, setDescTipo] = useState<TipoDesconto>("PERCENTUAL");
+  const [descValor, setDescValor] = useState("");
+  const [cobrarTaxa, setCobrarTaxa] = useState(p.taxa > 0);
+  const [taxaValor, setTaxaValor] = useState(p.taxa > 0 ? p.taxa.toFixed(2).replace(".", ",") : "");
   const [erro, setErro] = useState<string>();
   const [pending, start] = useTransition();
   const conv = p.convenios.find((c) => c.id === convenioId);
@@ -167,13 +175,16 @@ export function BalcaoFlow(p: Props) {
 
   // Desconto do passageiro parte da tabela; tarifa de convênio é outro teto para a passagem.
   // O desconto é sempre sobre a tarifa de tabela; o acréscimo do cômodo entra depois, sem desconto.
+  // Ajuste de taxa só vale nesta venda; isentos e colo continuam sem taxa
+  const taxaUnit = cobrarTaxa ? Math.round(num(taxaValor) * 100) / 100 : 0;
+  const taxaAjustada = taxaUnit !== p.taxa;
   const itens = pax.map((x) => {
     const acrescimo = modo === "mapa" && x.assentoId ? (p.acrescimos[x.assentoId] ?? 0) : 0;
     const desc = Math.min(1, Math.max(p.descontos[x.tipo] ?? 0, (conv?.descontoPercentual ?? 0) / 100));
     const comDesconto = p.valor * (1 - desc);
     const especial = conv?.tarifaEspecial != null && conv.tarifaEspecial < comDesconto;
     const tarifa = especial ? conv!.tarifaEspecial! : comDesconto;
-    const taxa = ehColo(x) || p.isentosTaxa[x.tipo] ? 0 : p.taxa;
+    const taxa = ehColo(x) || p.isentosTaxa[x.tipo] ? 0 : taxaUnit;
     return { key: x.key, desc, especial, tarifa: Math.round(tarifa * 100) / 100, valor: Math.round((tarifa + acrescimo) * 100) / 100, acrescimo, taxa };
   });
   const itemDe = (key: number) => itens.find((i) => i.key === key);
@@ -181,7 +192,10 @@ export function BalcaoFlow(p: Props) {
   const subtotal = itens.reduce((s, i) => s + i.valor, 0);
   const taxas = itens.reduce((s, i) => s + i.taxa, 0);
   const isentos = TIPOS.filter((t) => t.v !== "INTEIRA" && p.isentosTaxa[t.v]).map((t) => (t.v === "PCD" ? "PCD" : t.l.replace(" 60+", "").toLowerCase()));
-  const total = subtotal + taxas;
+  // Desconto livre: sai das passagens (não da taxa) e é rateado proporcionalmente no banco
+  const descNum = num(descValor);
+  const desconto = Math.round(Math.min(subtotal, descTipo === "PERCENTUAL" ? (subtotal * Math.min(descNum, 100)) / 100 : descNum) * 100) / 100;
+  const total = Math.round((subtotal - desconto + taxas) * 100) / 100;
   const podeTerAcrescimo = modo === "auto" && adultos.length > p.livresSemAcrescimo;
   const nomeGrupo = (x: Pax) => (ehColo(x) ? "Criança de colo" : (grupo(grupoDe(x))?.nome ?? "Poltrona"));
 
@@ -194,6 +208,10 @@ export function BalcaoFlow(p: Props) {
     if (alvo >= 3) {
       if (colos.length > adultos.length) return "Cada criança de colo precisa de um adulto com lugar no mesmo pedido.";
       if (pax.some((x) => x.nome.trim().length < 3 || x.documento.replace(/\D/g, "").length < 5)) return "Preencha nome completo e documento de cada passageiro.";
+    }
+    if (alvo === 3 && passo === 3) {
+      if (descTipo === "PERCENTUAL" && descNum > 100) return "O desconto não pode passar de 100%.";
+      if (descTipo === "VALOR" && descNum > subtotal) return `O desconto não pode passar do valor das passagens (${money(subtotal)}).`;
     }
   }
 
@@ -220,6 +238,8 @@ export function BalcaoFlow(p: Props) {
         pagoNoAto: true,
         metodo: conv?.faturado ? "FATURADO" : metodo,
         convenioId: convenioId || undefined,
+        descontoLivre: desconto > 0 ? { tipo: descTipo, valor: descNum } : undefined,
+        taxaEmbarque: taxaAjustada ? { cobrar: cobrarTaxa && taxaUnit > 0, valor: taxaUnit } : undefined,
         comprador: { nome: comprador.nome || pax[0].nome, telefone: comprador.telefone || pax.find((x) => x.telefone)?.telefone || "", email: comprador.email },
         passageiros: pax.map(({ assentoId, nome, documento, nascimento, telefone, tipo }) => ({ assentoId: modo === "mapa" && tipo !== "COLO" ? assentoId : undefined, nome, documento, nascimento: nascimento || undefined, telefone: telefone?.trim() || undefined, tipo })),
       });
@@ -594,6 +614,68 @@ export function BalcaoFlow(p: Props) {
                     ))}
                   </div>
                 )}
+
+                <div className="mt-6 grid gap-4 border-t border-slate-100 pt-5 md:grid-cols-2">
+                  <div>
+                    <p className="label">Desconto livre</p>
+                    <div className="flex gap-2">
+                      <div className="flex shrink-0 rounded-xl bg-slate-100 p-1" role="radiogroup" aria-label="Tipo de desconto">
+                        {([["PERCENTUAL", "%"], ["VALOR", "R$"]] as const).map(([v, l]) => (
+                          <button
+                            key={v}
+                            type="button"
+                            role="radio"
+                            aria-checked={descTipo === v}
+                            onClick={() => setDescTipo(v)}
+                            className={`rounded-lg px-3 py-1.5 text-sm font-semibold transition ${descTipo === v ? "bg-white text-rio-900 shadow-sm" : "text-slate-500"}`}
+                          >
+                            {l}
+                          </button>
+                        ))}
+                      </div>
+                      <input
+                        className="input"
+                        inputMode="decimal"
+                        aria-label={descTipo === "PERCENTUAL" ? "Desconto em porcentagem" : "Desconto em reais"}
+                        placeholder={descTipo === "PERCENTUAL" ? "0 %" : "R$ 0,00"}
+                        value={descValor}
+                        onChange={(e) => setDescValor(e.target.value)}
+                      />
+                    </div>
+                    <p className="mt-1.5 text-xs text-slate-500">
+                      {desconto > 0
+                        ? `− ${money(desconto)} rateado entre as passagens, proporcional ao valor de cada uma. Não incide sobre a taxa.`
+                        : "Sobre o valor das passagens, rateado proporcionalmente. Não incide sobre a taxa."}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="label">Taxa de embarque · {p.porto}</p>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={cobrarTaxa}
+                        aria-label={`Cobrar taxa de embarque em ${p.porto}`}
+                        onClick={() => setCobrarTaxa((c) => !c)}
+                        className={`relative h-7 w-12 shrink-0 rounded-full transition ${cobrarTaxa ? "bg-rio-600" : "bg-slate-300"}`}
+                      >
+                        <span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${cobrarTaxa ? "left-6" : "left-1"}`} />
+                      </button>
+                      <input
+                        className="input"
+                        inputMode="decimal"
+                        aria-label="Valor da taxa de embarque por passageiro"
+                        placeholder="R$ 0,00"
+                        disabled={!cobrarTaxa}
+                        value={cobrarTaxa ? taxaValor : ""}
+                        onChange={(e) => setTaxaValor(e.target.value)}
+                      />
+                    </div>
+                    <p className="mt-1.5 text-xs text-slate-500">
+                      {!cobrarTaxa ? "Taxa não cobrada nesta venda." : `Por passageiro (cadastro do porto: ${money(p.taxa)}). Isentos e criança de colo seguem sem taxa.`}
+                    </p>
+                  </div>
+                </div>
               </section>
 
               <aside className="card overflow-hidden lg:sticky lg:top-0">
@@ -608,6 +690,12 @@ export function BalcaoFlow(p: Props) {
                       <span className="font-medium tabular-nums">{money(valorDe(x.key))}</span>
                     </div>
                   ))}
+                  {desconto > 0 && (
+                    <div className="flex justify-between text-emerald-700">
+                      <span className="flex items-center gap-1"><Percent size={13} /> Desconto{descTipo === "PERCENTUAL" ? ` de ${descNum.toLocaleString("pt-BR")}%` : ""}</span>
+                      <span className="font-medium tabular-nums">− {money(desconto)}</span>
+                    </div>
+                  )}
                   {taxas > 0 ? (
                     <div className="flex justify-between">
                       <span className="text-slate-600">Taxa de embarque</span>
