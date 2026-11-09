@@ -1,7 +1,9 @@
 import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "../supabase/server";
+import { usuarioAtual } from "../auth";
 import { mapLinha, mapViagem, mapPedido, mapPassagem, mapEncomenda, mapCidade, mapPorto, mapEmbarcacao, mapUsuario, mapAgencia } from "./map";
-import type { Cancelamento, CaixaSessao, Convenio, Configuracao } from "../types";
+import type { BilheteAgenciaRel, Cancelamento, CaixaSessao, Convenio, Configuracao } from "../types";
 import type { Db } from "../types";
 import { Filtros } from "../relatorios";
 
@@ -64,7 +66,7 @@ export async function buscarBaseDeDadosParaRelatorios(f: Filtros): Promise<Db> {
     { data: usuariosData },
     { data: agenciasData },
     { data: conveniosData },
-    { data: configData }
+    { data: configData },
   ] = await Promise.all([
     supabase.from("viagens").select("*").gte("partida", inicio).lte("partida", fim),
     supabase.from("pedidos").select("*, pagamentos(*)").gte("created_at", inicio).lte("created_at", fim),
@@ -83,8 +85,37 @@ export async function buscarBaseDeDadosParaRelatorios(f: Filtros): Promise<Db> {
     supabase.from("perfis").select("*"),
     supabase.from("agencias").select("*"),
     supabase.from("convenios").select("*"),
-    supabase.from("configuracoes_bilhete").select("*").maybeSingle()
+    supabase.from("configuracoes_bilhete").select("*").maybeSingle(),
   ]);
+
+  // Bilhetes de parceiras buscados pelos pedidos do período (não pela data do bilhete), em lotes.
+  // Fora dos tipos gerados; a RLS só libera para ADMIN/GERENTE.
+  const usuario = await usuarioAtual();
+  const bilhetesVisiveis = usuario?.papel === "ADMIN" || usuario?.papel === "GERENTE";
+  const idsPedidos = (pedidosData || []).map((p) => p.id as string);
+  const bilhetesData: unknown[] = [];
+  if (bilhetesVisiveis) {
+    const lotes: string[][] = [];
+    for (let i = 0; i < idsPedidos.length; i += 200) lotes.push(idsPedidos.slice(i, i + 200));
+    const res = await Promise.all(lotes.map((ids) =>
+      (supabase as unknown as SupabaseClient)
+        .from("bilhetes_agencia")
+        .select("pedido_id, status, valor_cobrado, valor_piso, taxa_embarque, valor_repasse, repasse_pago, agencia:agencias_parceiras(nome)")
+        .in("pedido_id", ids)));
+    for (const r of res) bilhetesData.push(...(r.data || []));
+  }
+
+  type DbBilhete = { pedido_id: string; status: BilheteAgenciaRel["status"]; valor_cobrado: number; valor_piso: number; taxa_embarque: number; valor_repasse: number; repasse_pago: boolean; agencia: { nome: string } | null };
+  const bilhetesAgencia = (bilhetesData as DbBilhete[]).map((b): BilheteAgenciaRel => ({
+    pedidoId: b.pedido_id,
+    agencia: b.agencia?.nome ?? "Agência parceira",
+    status: b.status,
+    valorCobrado: Number(b.valor_cobrado),
+    valorPiso: Number(b.valor_piso),
+    taxaEmbarque: Number(b.taxa_embarque),
+    valorRepasse: Number(b.valor_repasse),
+    repassePago: !!b.repasse_pago,
+  }));
 
   const viagens = (viagensData || []).map(mapViagem);
   const pedidos = (pedidosData || []).map((p) => mapPedido(p, p.pagamentos || []));
@@ -229,6 +260,8 @@ export async function buscarBaseDeDadosParaRelatorios(f: Filtros): Promise<Db> {
     encomendas,
     cancelamentos,
     caixas,
+    bilhetesAgencia,
+    bilhetesAgenciaVisiveis: bilhetesVisiveis,
     config: conf,
     comodos: [],
     tripulantes: [],

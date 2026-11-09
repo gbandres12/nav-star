@@ -1,5 +1,6 @@
 // Catálogo dos relatórios (compartilhado entre a sidebar, o índice e a página de cada relatório)
 export const RELATORIOS = [
+  { slug: "vendas-entradas", titulo: "Vendas e entradas", descricao: "Diário ou semanal: vendas de balcão, site e agências e o que entra de fato para a empresa" },
   { slug: "geral", titulo: "Geral", descricao: "Resumo do período: vendas, taxas, comissões, reembolsos e líquido, dia a dia" },
   { slug: "fiscal", titulo: "Fiscal", descricao: "Base para o contador: receita de passagens, gratuidades, taxas repassadas e fretes" },
   { slug: "por-viagem", titulo: "Por viagem", descricao: "Cada saída com passageiros, lotação, no-shows, receita e encomendas" },

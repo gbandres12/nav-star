@@ -56,6 +56,15 @@ export default async function RelatorioPage({ params, searchParams }: PageProps<
             <div><label className="label">Até</label><input type="date" name="ate" defaultValue={f.ate} className="input" /></div>
           </>
         )}
+        {r.filtros.includes("agrupar") && (
+          <div>
+            <label className="label">Agrupar por</label>
+            <select name="agrupar" defaultValue={f.agrupar} className="input">
+              <option value="dia">Dia</option>
+              <option value="semana">Semana</option>
+            </select>
+          </div>
+        )}
         {r.filtros.includes("linha") && (
           <div>
             <label className="label">Linha</label>

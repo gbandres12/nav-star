@@ -1,7 +1,7 @@
 import "server-only";
 import { date, dateShort, label, localDayKey, manausDate, money, time } from "./format";
 import { RELATORIOS, type SlugRelatorio } from "./relatorios-lista";
-import type { Passagem, Pedido, Viagem, Embarcacao, CaixaSessao } from "./types";
+import type { BilheteAgenciaRel, Passagem, Pedido, Viagem, Embarcacao, CaixaSessao } from "./types";
 import type { Db } from "./types";
 import { buscarBaseDeDadosParaRelatorios } from "./data/relatorios";
 
@@ -89,7 +89,8 @@ export function resumoCaixa(c: CaixaSessao) {
 
 // ─── Filtros ───────────────────────────────────────────────────
 
-export type Filtros = { de: string; ate: string; linhaId: string; embarcacaoId: string; usuarioId: string; q: string; inicio: Date; fim: Date };
+export type Agrupamento = "dia" | "semana";
+export type Filtros = { de: string; ate: string; linhaId: string; embarcacaoId: string; usuarioId: string; q: string; agrupar: Agrupamento; inicio: Date; fim: Date };
 
 /** Lê os filtros da URL. Período padrão: mês atual (datas em Manaus, `ate` inclusivo). */
 export function lerFiltros(sp: Record<string, string | string[] | undefined>): Filtros {
@@ -101,11 +102,11 @@ export function lerFiltros(sp: Record<string, string | string[] | undefined>): F
   if (de > ate) [de, ate] = [ate, de];
   const [y1, m1, d1] = de.split("-").map(Number);
   const [y2, m2, d2] = ate.split("-").map(Number);
-  return { de, ate, linhaId: s("linha"), embarcacaoId: s("embarcacao"), usuarioId: s("usuario"), q: s("q"), inicio: manausDate(y1, m1 - 1, d1), fim: manausDate(y2, m2 - 1, d2 + 1) };
+  return { de, ate, linhaId: s("linha"), embarcacaoId: s("embarcacao"), usuarioId: s("usuario"), q: s("q"), agrupar: s("agrupar") === "semana" ? "semana" : "dia", inicio: manausDate(y1, m1 - 1, d1), fim: manausDate(y2, m2 - 1, d2 + 1) };
 }
 
 export const qsFiltros = (f: Filtros) =>
-  new URLSearchParams(Object.entries({ de: f.de, ate: f.ate, linha: f.linhaId, embarcacao: f.embarcacaoId, usuario: f.usuarioId, q: f.q }).filter(([, v]) => v)).toString();
+  new URLSearchParams(Object.entries({ de: f.de, ate: f.ate, linha: f.linhaId, embarcacao: f.embarcacaoId, usuario: f.usuarioId, q: f.q, agrupar: f.agrupar === "semana" ? "semana" : "" }).filter(([, v]) => v)).toString();
 
 // ─── Estrutura de saída ────────────────────────────────────────
 
@@ -121,7 +122,7 @@ export type Relatorio = {
   total?: Linha;
   grafico?: { titulo: string; dados: { label: string; value: number }[] };
   nota?: string;
-  filtros: ("linha" | "embarcacao" | "usuario" | "q")[];
+  filtros: ("linha" | "embarcacao" | "usuario" | "q" | "agrupar")[];
 };
 
 export function formatar(v: string | number | undefined, t: TipoColuna = "texto") {
@@ -188,26 +189,107 @@ function diasDoPeriodo(f: Filtros) {
   return out;
 }
 
+/** Segunda-feira da semana do dia (AAAA-MM-DD) */
+function inicioDaSemana(dia: string) {
+  const d = new Date(dia + "T12:00:00Z");
+  return localDayKey(new Date(d.getTime() - ((d.getUTCDay() + 6) % 7) * 86_400_000));
+}
+
+/**
+ * Quanto cada pedido vale para a empresa. Balcão, site e agência interna: o cliente paga o total, a agência fica com a
+ * comissão e a taxa de embarque é repassada ao porto. Agência parceira: o pedido já guarda só o piso + taxa (o que ela
+ * repassa); o que o cliente pagou de fato está no bilhete, e a diferença é a margem dela.
+ */
+function valoresDoPedido(p: Pedido, bilhete?: BilheteAgenciaRel) {
+  if (bilhete) {
+    const vendido = bilhete.valorCobrado + bilhete.taxaEmbarque;
+    return { canal: "parceira" as const, vendido, agencia: bilhete.valorCobrado - bilhete.valorPiso, taxas: bilhete.taxaEmbarque, entra: bilhete.valorPiso, pendente: bilhete.repassePago ? 0 : bilhete.valorRepasse };
+  }
+  const canal = p.canal === "SITE" ? ("site" as const) : p.canal === "AGENCIA" ? ("agencia" as const) : ("balcao" as const);
+  return { canal, vendido: p.total, agencia: p.comissaoAgencia, taxas: p.taxas, entra: p.total - p.taxas - p.comissaoAgencia, pendente: 0 };
+}
+
+function valoresDasVendas(f: Filtros) {
+  const bilhetes = new Map((db().bilhetesAgencia ?? []).map((b) => [b.pedidoId, b]));
+  return vendas(f)
+    .filter((p) => bilhetes.get(p.id)?.status !== "CANCELADO")
+    .map((p) => ({ pedido: p, ...valoresDoPedido(p, bilhetes.get(p.id)) }));
+}
+
 // ─── Relatórios ────────────────────────────────────────────────
 
 type Gerador = (f: Filtros) => Omit<Relatorio, "titulo" | "descricao">;
 
 const GERADORES: Record<SlugRelatorio, Gerador> = {
+  "vendas-entradas"(f) {
+    const vs = valoresDasVendas(f);
+    const semana = f.agrupar === "semana";
+    const chave = (iso: string) => (semana ? inicioDaSemana(localDayKey(iso)) : localDayKey(iso));
+    const grupos = agrupar(vs, (v) => chave(v.pedido.createdAt));
+    const periodos = [...new Set(diasDoPeriodo(f).map((d) => (semana ? inicioDaSemana(d) : d)))];
+    const fimSemana = (d: string) => localDayKey(new Date(new Date(d + "T12:00:00Z").getTime() + 6 * 86_400_000));
+    const somaCanal = (x: typeof vs, ...c: (typeof vs)[number]["canal"][]) => soma(x.filter((v) => c.includes(v.canal)), (v) => v.vendido);
+    const linha = (x: typeof vs) => ({
+      pedidos: x.length,
+      balcao: somaCanal(x, "balcao"),
+      site: somaCanal(x, "site"),
+      agencias: somaCanal(x, "agencia", "parceira"),
+      vendido: soma(x, (v) => v.vendido),
+      agencia: soma(x, (v) => v.agencia),
+      taxas: soma(x, (v) => v.taxas),
+      entra: soma(x, (v) => v.entra),
+      pendente: soma(x, (v) => v.pendente),
+    });
+    const linhas = periodos.map((d) => ({
+      periodo: semana ? `${dateShort(d + "T12:00:00Z")} a ${dateShort(fimSemana(d) + "T12:00:00Z")}` : date(d + "T12:00:00Z"),
+      ...linha(grupos.get(d) ?? []),
+    }));
+    const t = linha(vs);
+    const parceiras = vs.filter((v) => v.canal === "parceira");
+    return {
+      filtros: ["agrupar", "linha", "embarcacao", "usuario"],
+      destaques: [
+        { l: "Total vendido", v: money(t.vendido), hint: `Balcão ${money(t.balcao)} · Site ${money(t.site)} · Agências ${money(t.agencias)}` },
+        { l: "Entra para a empresa", v: money(t.entra), hint: "Vendido − parte das agências − taxas de embarque" },
+        { l: "Fica com as agências", v: money(t.agencia), hint: "Comissões e margem das parceiras sobre o piso" },
+        { l: "Repasse a receber", v: money(t.pendente), hint: `${parceiras.filter((v) => v.pendente > 0).length} bilhete(s) de parceiras sem baixa` },
+      ],
+      colunas: [
+        { k: "periodo", l: semana ? "Semana" : "Dia" },
+        { k: "pedidos", l: "Pedidos", t: "int" },
+        { k: "balcao", l: "Balcão", t: "money" },
+        { k: "site", l: "Site", t: "money" },
+        { k: "agencias", l: "Agências", t: "money" },
+        { k: "vendido", l: "Total vendido", t: "money" },
+        { k: "agencia", l: "Parte das agências", t: "money" },
+        { k: "taxas", l: "Taxas de embarque", t: "money" },
+        { k: "entra", l: "Entra p/ empresa", t: "money" },
+        { k: "pendente", l: "Repasse a receber", t: "money" },
+      ],
+      linhas,
+      total: { periodo: "Total", ...t },
+      grafico: { titulo: semana ? "Entra para a empresa por semana" : "Entra para a empresa por dia", dados: linhas.map((l) => ({ label: String(l.periodo).slice(0, 5), value: l.entra })) },
+      nota: (db().bilhetesAgenciaVisiveis === false ? "Atenção: seu perfil não tem acesso aos bilhetes de agências parceiras; as vendas delas aparecem pelo valor repassado, sem margem nem repasse a receber. " : "") + "Agências parceiras: o cliente paga o valor cobrado pela agência; ela fica com a margem acima do piso e repassa o piso + taxa à empresa. Repasse a receber = bilhetes ainda sem baixa em Agências parceiras.",
+    };
+  },
+
   geral(f) {
-    const ps = vendas(f);
-    const pas = passagensVendidas(f);
+    const vs = valoresDasVendas(f);
+    const ps = vs.map((v) => v.pedido);
+    const idsVendas = new Set(ps.map((p) => p.id));
+    const pas = passagensVendidas(f).filter((x) => idsVendas.has(x.pedidoId));
     const canc = db().cancelamentos.filter((c) => noPeriodo(c.createdAt, f));
-    const porDia = agrupar(ps, (p) => localDayKey(p.createdAt));
+    const porDia = agrupar(vs, (v) => localDayKey(v.pedido.createdAt));
     const linhas = diasDoPeriodo(f).map((d) => {
       const x = porDia.get(d) ?? [];
-      const bruto = soma(x, (p) => p.total);
-      const taxas = soma(x, (p) => p.taxas);
-      const com = soma(x, (p) => p.comissaoAgencia);
-      return { data: date(d + "T12:00:00Z"), pedidos: x.length, passagens: pas.filter((p) => x.some((y) => y.id === p.pedidoId)).length, bruto, taxas, comissoes: com, liquido: bruto - taxas - com };
+      const bruto = soma(x, (v) => v.vendido);
+      const taxas = soma(x, (v) => v.taxas);
+      const com = soma(x, (v) => v.agencia);
+      return { data: date(d + "T12:00:00Z"), pedidos: x.length, passagens: (() => { const ids = new Set(x.map((y) => y.pedido.id)); return pas.filter((p) => ids.has(p.pedidoId)).length; })(), bruto, taxas, comissoes: com, liquido: soma(x, (v) => v.entra) };
     });
-    const bruto = soma(ps, (p) => p.total);
-    const taxas = soma(ps, (p) => p.taxas);
-    const com = soma(ps, (p) => p.comissaoAgencia);
+    const bruto = soma(vs, (v) => v.vendido);
+    const taxas = soma(vs, (v) => v.taxas);
+    const com = soma(vs, (v) => v.agencia);
     return {
       filtros: ["linha", "embarcacao", "usuario"],
       destaques: [
