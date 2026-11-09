@@ -299,6 +299,18 @@ export type Festival = {
 
 export type FotoFestival = { id: string; url: string };
 
+/** Bilhete emitido por agência parceira: a agência fica com a margem e repassa o piso + taxa à empresa */
+export type BilheteAgenciaRel = {
+  pedidoId: string;
+  agencia: string;
+  status: "EMITIDO" | "CANCELADO" | "TRANSFERIDO";
+  valorCobrado: number;
+  valorPiso: number;
+  taxaEmbarque: number;
+  valorRepasse: number;
+  repassePago: boolean;
+};
+
 export type Db = {
   cidades: Cidade[];
   portos: Porto[];
@@ -316,6 +328,8 @@ export type Db = {
   caixas: CaixaSessao[];
   cancelamentos: Cancelamento[];
   festivais: Festival[];
+  bilhetesAgencia?: BilheteAgenciaRel[]; // só na base dos relatórios
+  bilhetesAgenciaVisiveis?: boolean; // false quando o perfil não pode ver bilhetes de parceiras
   config: Configuracao;
 };
 
@@ -333,4 +347,6 @@ export type NovoPedidoInput = {
   vendedorId?: string;
   convenioId?: string; // só balcão/agência
   pagoNoAto?: boolean; // balcão: dinheiro/cartão recebidos na hora
+  descontoLivre?: { tipo: "PERCENTUAL" | "VALOR"; valor: number }; // só balcão: abate das passagens, rateado
+  taxaEmbarque?: { cobrar: boolean; valor: number }; // só balcão: substitui a taxa do porto de embarque nesta venda
 };

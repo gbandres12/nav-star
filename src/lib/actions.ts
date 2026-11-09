@@ -24,6 +24,8 @@ export async function finalizarCompra(input: NovoPedidoInput): Promise<CheckoutS
     compradorTelefone: input.comprador.telefone,
     metodoPagamento: input.metodo,
     convenioId: input.canal === "SITE" ? undefined : input.convenioId,
+    descontoLivre: input.canal === "SITE" ? undefined : input.descontoLivre,
+    taxaEmbarque: input.canal === "SITE" ? undefined : input.taxaEmbarque,
     passageiros: input.passageiros
   };
 

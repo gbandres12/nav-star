@@ -84,6 +84,7 @@ export default async function VenderViagem({ params, searchParams }: PageProps<"
       assentoLivre={!!e.assentoLivre}
       pix={pix.recebedor}
       caixaAberto={!!caixa}
+      porto={origem.porto.nome}
       cabecalho={{ origem: nomeParada(o), destino: nomeParada(d), saida: saida.toISOString(), embarcacao: e.nome }}
       trechos={trechos}
       voltarHref={`/admin/vender?origem=${origem.cidade.id}&destino=${destino.cidade.id}`}

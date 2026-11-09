@@ -23,6 +23,7 @@ export const carregarDadosMapa = cache(async (): Promise<Db> => {
     embarcacaoId: "",
     usuarioId: "",
     q: "",
+    agrupar: "dia",
     inicio: new Date(0),
     fim: new Date("2100-01-01"),
   };
