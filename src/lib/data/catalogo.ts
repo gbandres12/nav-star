@@ -1,6 +1,8 @@
 import "server-only";
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { usuarioAtual } from "../auth";
 import { SEGUNDOS_CATALOGO, TAG_CATALOGO } from "../cache";
 import { createAdminClient } from "../supabase/admin";
 import { createPublicClient } from "../supabase/publico";
@@ -54,16 +56,22 @@ export const cidade = cache(async (idOrSlug: string): Promise<Cidade | null> => 
   return data ? mapCidade(data) : null;
 });
 
-const portosEmCache = unstable_cache(async (): Promise<Porto[]> => {
-  const { data, error } = await createPublicClient()
-    .from("portos")
-    .select("*, cidade:cidades(slug)")
-    .order("nome");
+/**
+ * Cada empresa tem o seu cache. O visitante (sem empresa) lê com a chave anônima, e a RLS entrega só a empresa do site;
+ * a equipe lê com a chave do servidor filtrando pela empresa dela. O id entra na chave do cache (argumento da função).
+ */
+const fonte = (empresaId: string | null) => (empresaId ? createAdminClient() : createPublicClient());
+const empresaLogada = async () => (await usuarioAtual())?.empresaId ?? null;
+
+const portosEmCache = unstable_cache(async (empresaId: string | null): Promise<Porto[]> => {
+  let q = (fonte(empresaId) as unknown as SupabaseClient).from("portos").select("*, cidade:cidades(slug)").order("nome");
+  if (empresaId) q = q.eq("empresa_id", empresaId);
+  const { data, error } = await q;
   if (error || !data) throw new Error(`[portos] ${error?.message}`);
   return data.map(mapPorto);
 }, ["catalogo-portos"], opcoesCache);
 
-export const portos = semFalha(portosEmCache);
+export const portos = semFalha(async () => portosEmCache(await empresaLogada()));
 
 export const porto = cache(async (id: string): Promise<Porto | null> => {
   const supabase = await createClient();
@@ -82,37 +90,22 @@ const SELECT_LINHAS = `
       horarios_linha (*)
     `;
 
-/**
- * As duas versões existem porque a RLS mostra ao visitante só linhas ativas, e à equipe todas.
- * Cada uma tem o seu cache: o visitante lê com a chave anônima; a equipe, com a chave do servidor (só depois de logada).
- */
-const linhasEmCache = (equipe: boolean) =>
-  unstable_cache(
-    async (): Promise<Linha[]> => {
-      const supabase = equipe ? createAdminClient() : createPublicClient();
-      const { data: rowsLinha, error } = await supabase.from("linhas").select(SELECT_LINHAS).order("nome");
-      if (error || !rowsLinha) throw new Error(`[linhas] ${error?.message}`);
-      return rowsLinha.map((l) =>
-        mapLinha(
-          l,
-          (l.paradas_linha as unknown as DbParada[]) || [],
-          (l.tarifas_trecho as unknown as DbTarifa[]) || [],
-          (l.horarios_linha as unknown as DbHorario[]) || []
-        )
-      );
-    },
-    [equipe ? "catalogo-linhas-equipe" : "catalogo-linhas-publico"],
-    opcoesCache
+const linhasEmCache = unstable_cache(async (empresaId: string | null): Promise<Linha[]> => {
+  let q = fonte(empresaId).from("linhas").select(SELECT_LINHAS).order("nome");
+  if (empresaId) q = q.eq("empresa_id", empresaId);
+  const { data, error } = await q;
+  if (error || !data) throw new Error(`[linhas] ${error?.message}`);
+  return data.map((l) =>
+    mapLinha(
+      l,
+      (l.paradas_linha as unknown as DbParada[]) || [],
+      (l.tarifas_trecho as unknown as DbTarifa[]) || [],
+      (l.horarios_linha as unknown as DbHorario[]) || []
+    )
   );
+}, ["catalogo-linhas"], opcoesCache);
 
-const linhasPublico = linhasEmCache(false);
-const linhasEquipe = linhasEmCache(true);
-
-export const linhas = semFalha(async () => {
-  // getClaims confere o JWT localmente, sem ida ao servidor de Auth
-  const { data } = await (await createClient()).auth.getClaims();
-  return data?.claims?.sub ? linhasEquipe() : linhasPublico();
-});
+export const linhas = semFalha(async () => linhasEmCache(await empresaLogada()));
 
 export const linha = cache(async (id: string): Promise<Linha | null> => {
   const supabase = await createClient();
@@ -136,17 +129,15 @@ export const linha = cache(async (id: string): Promise<Linha | null> => {
   );
 });
 
-const embarcacoesEmCache = unstable_cache(async (): Promise<Embarcacao[]> => {
-  const { data, error } = await createPublicClient()
-    .from("embarcacoes")
-    .select(`*, assentos (*)`)
-    .order("nome");
-
+const embarcacoesEmCache = unstable_cache(async (empresaId: string | null): Promise<Embarcacao[]> => {
+  let q = fonte(empresaId).from("embarcacoes").select(`*, assentos (*)`).order("nome");
+  if (empresaId) q = q.eq("empresa_id", empresaId);
+  const { data, error } = await q;
   if (error || !data) throw new Error(`[embarcacoes] ${error?.message}`);
   return data.map((e) => mapEmbarcacao(e, (e.assentos as unknown as DbAssento[]) || []));
 }, ["catalogo-embarcacoes"], opcoesCache);
 
-export const embarcacoes = semFalha(embarcacoesEmCache);
+export const embarcacoes = semFalha(async () => embarcacoesEmCache(await empresaLogada()));
 
 export const embarcacao = cache(async (id: string): Promise<Embarcacao | null> => {
   const supabase = await createClient();

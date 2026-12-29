@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Plus, ShoppingCart } from "lucide-react";
 import { Badge, Empty, OccupancyBar, PageHeader } from "@/components/ui";
-import { operadorAtual } from "@/lib/sessao";
+import { operadorAtual, garantirAcesso } from "@/lib/sessao";
 import { embarcacoes as listarEmbarcacoes, linhas as listarLinhas } from "@/lib/data/catalogo";
 import { listaViagens } from "@/lib/data/viagens-gestao";
 import { dateShort, money, time, weekday } from "@/lib/format";
@@ -9,6 +9,7 @@ import { dateShort, money, time, weekday } from "@/lib/format";
 export const metadata = { title: "Viagens" };
 
 export default async function Viagens({ searchParams }: PageProps<"/admin/viagens">) {
+  await garantirAcesso("/admin/viagens");
   const sp = await searchParams;
   const aba = sp.aba === "anteriores" ? "anteriores" : "proximas";
   const linhaId = typeof sp.linha === "string" ? sp.linha : "";

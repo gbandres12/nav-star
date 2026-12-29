@@ -44,9 +44,8 @@ import {
   LogOut,
 } from "lucide-react";
 import { Logo } from "../ui";
-import { podeAcessar } from "@/lib/permissoes";
+import { podeAcessar, type Acesso } from "@/lib/permissoes";
 import { RELATORIOS } from "@/lib/relatorios-lista";
-import type { PapelUsuario } from "@/lib/types";
 import { logoutAction } from "@/app/login/actions";
 
 type Item = { href: string; l: string; i: ComponentType<{ size?: number; className?: string }> };
@@ -54,6 +53,7 @@ type Grupo = { t: string; i: Item["i"]; itens: Item[] } | { t: null; itens: Item
 
 const ICONE_RELATORIO: Record<string, Item["i"]> = {
   geral: Globe,
+  "vendas-entradas": Wallet,
   fiscal: ReceiptText,
   "por-viagem": Anchor,
   "por-porto": Ticket,
@@ -133,9 +133,10 @@ const GRUPOS: Grupo[] = [
       { href: "/admin/configuracoes", l: "Configurações", i: Settings },
     ],
   },
+  { t: "Plataforma", i: Building2, itens: [{ href: "/admin/clientes", l: "Clientes", i: Building2 }] },
 ];
 
-export function Sidebar({ papel }: { papel: PapelUsuario }) {
+export function Sidebar({ acesso, empresa }: { acesso: Acesso; empresa: string }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const ativo = (href: string) =>
@@ -144,7 +145,7 @@ export function Sidebar({ papel }: { papel: PapelUsuario }) {
       : href === "/admin/viagens" && path.startsWith("/admin/viagens/extras")
         ? false // "Viagens extras" tem item próprio
         : path === href || path.startsWith(href + "/");
-  const grupos = GRUPOS.map((g) => ({ ...g, itens: g.itens.filter((i) => podeAcessar(papel, i.href)) })).filter((g) => g.itens.length);
+  const grupos = GRUPOS.map((g) => ({ ...g, itens: g.itens.filter((i) => podeAcessar(acesso, i.href)) })).filter((g) => g.itens.length);
   const [abertos, setAbertos] = useState<Record<string, boolean>>({});
   const aberto = (t: string, itens: Item[]) => abertos[t] ?? itens.some((i) => ativo(i.href));
 
@@ -220,6 +221,7 @@ export function Sidebar({ papel }: { papel: PapelUsuario }) {
         <Link href="/admin" className="mb-8 px-2">
           <Logo light />
         </Link>
+        <p className="mb-4 truncate px-3 text-xs font-medium text-rio-300">{empresa}</p>
         {nav}
         <div className="mt-auto space-y-2 pt-6">
           <Link href="/" className="block rounded-xl border border-white/10 px-3 py-2.5 text-center text-xs font-medium text-rio-200 hover:bg-white/5">

@@ -542,18 +542,21 @@ export type Database = {
       }
       descontos_tipo_passageiro: {
         Row: {
+          empresa_id: string
           created_at: string
           percentual: number
           tipo: Database["public"]["Enums"]["tipo_passageiro"]
           updated_at: string
         }
         Insert: {
+          empresa_id?: string
           created_at?: string
           percentual: number
           tipo: Database["public"]["Enums"]["tipo_passageiro"]
           updated_at?: string
         }
         Update: {
+          empresa_id?: string
           created_at?: string
           percentual?: number
           tipo?: Database["public"]["Enums"]["tipo_passageiro"]
@@ -635,6 +638,9 @@ export type Database = {
       }
       empresas: {
         Row: {
+          ativa: boolean
+          setores: string[]
+          site_publico: boolean
           beneficios: string[] | null
           cnpj: string
           created_at: string
@@ -655,6 +661,9 @@ export type Database = {
           whatsapps: Json | null
         }
         Insert: {
+          ativa?: boolean
+          setores?: string[]
+          site_publico?: boolean
           beneficios?: string[] | null
           cnpj: string
           created_at?: string
@@ -675,6 +684,9 @@ export type Database = {
           whatsapps?: Json | null
         }
         Update: {
+          ativa?: boolean
+          setores?: string[]
+          site_publico?: boolean
           beneficios?: string[] | null
           cnpj?: string
           created_at?: string
@@ -1414,6 +1426,7 @@ export type Database = {
       }
       perfis: {
         Row: {
+          dono_plataforma: boolean
           agencia_id: string | null
           ativo: boolean
           convite_enviado_em: string | null
@@ -1429,6 +1442,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          dono_plataforma?: boolean
           agencia_id?: string | null
           ativo?: boolean
           convite_enviado_em?: string | null
@@ -1444,6 +1458,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          dono_plataforma?: boolean
           agencia_id?: string | null
           ativo?: boolean
           convite_enviado_em?: string | null
@@ -1517,6 +1532,7 @@ export type Database = {
       }
       portos: {
         Row: {
+          empresa_id: string
           ativo: boolean
           cidade_id: string
           created_at: string
@@ -1527,6 +1543,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          empresa_id?: string
           ativo?: boolean
           cidade_id: string
           created_at?: string
@@ -1537,6 +1554,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          empresa_id?: string
           ativo?: boolean
           cidade_id?: string
           created_at?: string

@@ -39,4 +39,11 @@ export const CONFIG_PADRAO: Configuracao = {
   },
 };
 
+/** Demais clientes da plataforma: o que não foi cadastrado fica em branco */
+export const CONFIG_CLIENTE: Configuracao = {
+  ...CONFIG_PADRAO,
+  empresa: { nome: "Minha empresa", razaoSocial: "", cnpj: "", whatsapps: [], whatsapp: "", email: "", tipoServico: "", beneficios: [], minutosReservaSite: 30 },
+  bilhete: { ...CONFIG_PADRAO.bilhete, localEmbarque: "A confirmar" },
+};
+
 export const FLUXO_ENCOMENDA: StatusEncomenda[] = ["RECEBIDA", "EMBARCADA", "EM_TRANSITO", "DISPONIVEL_RETIRADA", "ENTREGUE"];

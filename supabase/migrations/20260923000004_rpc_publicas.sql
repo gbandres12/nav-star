@@ -623,7 +623,7 @@ begin
 
   return v_ocupados;
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.buscar_viagens(origem_slug text, destino_slug text, dia date DEFAULT NULL::date)
@@ -771,7 +771,7 @@ begin
 
   return v_resultado;
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.criar_pedido_site(payload jsonb)
@@ -789,7 +789,7 @@ begin
     p_pago_no_ato  => false
   );
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.pedido_publico(codigo text)
@@ -936,7 +936,7 @@ begin
     'passagens', v_passagens
   );
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.rastrear_encomenda(codigo text)
@@ -1010,7 +1010,7 @@ begin
     'eventos', v_eventos
   );
 end;
-$function$
+$function$;
 
 
 -- 9. Grants de Execução Explícitos

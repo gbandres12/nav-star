@@ -1,3 +1,4 @@
+import { garantirAcesso } from "@/lib/sessao";
 import Link from "next/link";
 import { Plus, Search } from "lucide-react";
 import { Badge, Empty, PageHeader } from "@/components/ui";
@@ -10,6 +11,7 @@ export const metadata = { title: "Encomendas" };
 const STATUS: StatusEncomenda[] = ["RECEBIDA", "EMBARCADA", "EM_TRANSITO", "DISPONIVEL_RETIRADA", "ENTREGUE", "DEVOLVIDA"];
 
 export default async function Encomendas({ searchParams }: PageProps<"/admin/encomendas">) {
+  await garantirAcesso("/admin/encomendas");
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.trim().toLowerCase() : "";
   const status = typeof sp.status === "string" ? sp.status : "";

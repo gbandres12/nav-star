@@ -1,3 +1,4 @@
+import { garantirAcesso } from "@/lib/sessao";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { EncomendaForm } from "@/components/admin/encomenda-form";
@@ -8,6 +9,7 @@ import { cidadesAtendidas, viagensAdmin, linhas } from "@/lib/data";
 export const metadata = { title: "Nova encomenda" };
 
 export default async function NovaEncomenda() {
+  await garantirAcesso("/admin/encomendas");
   const c = await cidadesAtendidas();
   const proximasViagens = await viagensAdmin({ aba: "proximas" });
   const allLinhas = await linhas();

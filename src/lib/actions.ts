@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { exigirPapel } from "./sessao";
-import { criarPedidoSite, criarPedidoBalcao, confirmarPagamento, informarPagamento, validarEmbarque } from "./data/pedidos";
+import { criarPedidoSite, criarPedidoBalcao, confirmarPagamento, informarPagamento, pedidoPorCodigo, validarEmbarque } from "./data/pedidos";
 import { criarEncomenda, avancarEncomenda } from "./data/encomendas";
 import type { NovoPedidoInput } from "./types";
 
@@ -24,6 +24,8 @@ export async function finalizarCompra(input: NovoPedidoInput): Promise<CheckoutS
     compradorTelefone: input.comprador.telefone,
     metodoPagamento: input.metodo,
     convenioId: input.canal === "SITE" ? undefined : input.convenioId,
+    descontoLivre: input.canal === "SITE" ? undefined : input.descontoLivre,
+    taxaEmbarque: input.canal === "SITE" ? undefined : input.taxaEmbarque,
     passageiros: input.passageiros
   };
 
@@ -63,6 +65,8 @@ export async function informarPagamentoAction(codigo: string): Promise<{ erro?: 
 export async function confirmarPagamentoAction(codigo: string): Promise<{ erro?: string; ok?: string }> {
   const a = await exigirPapel("ADMIN", "GERENTE");
   if (a.erro) return { erro: a.erro };
+  // A confirmação usa a chave do servidor: antes, a RLS precisa mostrar que o pedido é da empresa do operador
+  if (!(await pedidoPorCodigo(codigo))) return { erro: "Pedido não encontrado." };
   const r = await confirmarPagamento(codigo);
   if (!r.ok) return { erro: r.erro };
   revalidatePath(`/pedido/${codigo}`);

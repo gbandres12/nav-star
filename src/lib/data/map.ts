@@ -242,12 +242,16 @@ export function mapEncomenda(
 }
 
 export function mapUsuario(
-  row: DbPerfil,
+  row: DbPerfil & { dono_plataforma?: boolean; empresa?: { nome_fantasia: string; setores?: string[] } | null },
   linhasPermitidas: string[] = [],
   email = ""
 ): Usuario {
   return {
     id: row.id,
+    empresaId: row.empresa_id,
+    empresaNome: row.empresa?.nome_fantasia ?? "",
+    setores: row.empresa?.setores ?? [],
+    donoPlataforma: row.dono_plataforma === true,
     nome: row.nome,
     email: email,
     papel: row.papel,

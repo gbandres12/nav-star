@@ -7,7 +7,7 @@ import { Badge, OccupancyBar, PageHeader, Stat } from "@/components/ui";
 import { ViagemControles } from "@/components/admin/viagem-controles";
 import { PisosAgenciaForm } from "@/components/admin/pisos-agencia-form";
 import { CATEGORIAS_PISO, pisosDaViagem, vendasDeAgenciasNaViagem } from "@/lib/data/agencias-parceiras";
-import { operadorAtual } from "@/lib/sessao";
+import { operadorAtual, garantirAcesso } from "@/lib/sessao";
 import { embarcacao as buscarEmbarcacao, linha as buscarLinha } from "@/lib/data/catalogo";
 import { tripulantes as listarTripulantes } from "@/lib/data/frota";
 import { horarioParada, mapaComodos, paradaInfo } from "@/lib/data/utils";
@@ -18,6 +18,7 @@ import { dateShort, label, longDay, money, time } from "@/lib/format";
 export const metadata = { title: "Viagem" };
 
 export default async function ViagemDetalhe({ params, searchParams }: PageProps<"/admin/viagens/[id]">) {
+  await garantirAcesso("/admin/viagens");
   const { id } = await params;
   const sp = await searchParams;
   const d = await detalheViagem(id);
