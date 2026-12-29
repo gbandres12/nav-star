@@ -106,7 +106,7 @@ export default async function Usuarios() {
             Trilhas de Onboarding por Perfil
           </h2>
           <p className="text-xs text-slate-600 mb-4">
-            Cada operador recebe um checklist de boas-vindas customizado para sua rotina na São Tomé Expresso:
+            Cada operador recebe um checklist de boas-vindas customizado para sua rotina:
           </p>
           <ul className="space-y-3 text-sm">
             <li className="p-3 bg-slate-50 rounded-lg border border-slate-100">

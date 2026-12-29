@@ -3,8 +3,8 @@ import { Logo } from "@/components/ui";
 import { PrimeiroAcessoForm } from "./primeiro-acesso-form";
 
 export const metadata = {
-  title: "Primeiro Acesso & Ativação de Conta | São Tomé Expresso",
-  description: "Defina sua senha de acesso ao Painel de Operações da São Tomé Expresso.",
+  title: "Primeiro Acesso & Ativação de Conta",
+  description: "Defina sua senha de acesso ao Painel de Operações.",
 };
 
 export default function PrimeiroAcessoPage() {

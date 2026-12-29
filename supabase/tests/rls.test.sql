@@ -31,15 +31,19 @@ insert into public.empresas (id, razao_social, nome_fantasia, cnpj, email, telef
   ('e2222222-2222-2222-2222-222222222222', 'Empresa B Ltda', 'Navegação B', '00.000.002/0001-02', 'contato@b.com', '92999990002')
 on conflict (id) do nothing;
 
+-- O site de vendas é o da Empresa A
+update public.empresas set site_publico = false;
+update public.empresas set site_publico = true where id = 'e1111111-1111-1111-1111-111111111111';
+
 -- 1.3 Cidades e Portos
 insert into public.cidades (id, nome, uf, sigla, slug) values
   ('c1111111-1111-1111-1111-111111111111', 'Cidade Teste 1', 'AM', 'CT1', 'cidade-teste-1'),
   ('c2222222-2222-2222-2222-222222222222', 'Cidade Teste 2', 'AM', 'CT2', 'cidade-teste-2')
 on conflict (id) do nothing;
 
-insert into public.portos (id, cidade_id, nome) values
-  ('f1111111-1111-1111-1111-111111111111', 'c1111111-1111-1111-1111-111111111111', 'Porto Teste 1'),
-  ('f2222222-2222-2222-2222-222222222222', 'c2222222-2222-2222-2222-222222222222', 'Porto Teste 2')
+insert into public.portos (id, empresa_id, cidade_id, nome) values
+  ('f1111111-1111-1111-1111-111111111111', 'e1111111-1111-1111-1111-111111111111', 'c1111111-1111-1111-1111-111111111111', 'Porto Teste 1'),
+  ('f2222222-2222-2222-2222-222222222222', 'e1111111-1111-1111-1111-111111111111', 'c2222222-2222-2222-2222-222222222222', 'Porto Teste 2')
 on conflict (id) do nothing;
 
 -- 1.4 Agências (A1 e A2 da Empresa A; B1 da Empresa B)

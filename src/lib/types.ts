@@ -189,6 +189,10 @@ export type PapelUsuario = "ADMIN" | "GERENTE" | "VENDEDOR" | "CONFERENTE";
 
 export type Usuario = {
   id: string;
+  empresaId: string;
+  empresaNome: string;
+  setores: string[]; // setores contratados pela empresa (ver setores.ts)
+  donoPlataforma: boolean;
   nome: string;
   email: string;
   papel: PapelUsuario;

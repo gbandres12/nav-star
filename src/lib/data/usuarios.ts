@@ -3,6 +3,7 @@ import { linkDeAcesso, origemDoSite } from "../site";
 import { cache } from "react";
 import { createClient } from "../supabase/server";
 import { createAdminClient } from "../supabase/admin";
+import { usuarioAtual as operadorLogado } from "../auth";
 import { mapUsuario, type DbPerfil } from "./map";
 import type { PapelUsuario, Usuario } from "../types";
 
@@ -79,6 +80,8 @@ export async function criarUsuarioComConvite(dados: {
   linhasPermitidas: string[];
   telefone?: string;
   origin?: string;
+  /** Só o dono da plataforma informa: cria o administrador de outro cliente */
+  empresaId?: string;
 }): Promise<ResultadoUsuario<{ id: string; linkAtivacao?: string }>> {
   const nome = dados.nome.trim();
   const email = dados.email.trim().toLowerCase();
@@ -113,7 +116,7 @@ export async function criarUsuarioComConvite(dados: {
     return { ok: false, erro: "Empresa do administrador não identificada." };
   }
 
-  const empresaId = currentPerfil.empresa_id;
+  const empresaId = dados.empresaId ?? currentPerfil.empresa_id;
   const baseUrl = dados.origin || (await origemDoSite());
   const redirectTo = `${baseUrl}/primeiro-acesso`;
 
@@ -132,12 +135,16 @@ export async function criarUsuarioComConvite(dados: {
 
   if (linkError) {
     // Se o usuário já existir no Auth, tenta verificar se o perfil já existe
-    const { data: listData } = await admin.auth.admin.listUsers();
+    const { data: listData } = await admin.auth.admin.listUsers({ perPage: 1000 });
     const existing = listData?.users.find((u) => u.email === email);
     if (!existing) {
       return { ok: false, erro: `Falha na autenticação: ${linkError.message}` };
     }
     authUserId = existing.id;
+    const { data: dono } = await admin.from("perfis").select("empresa_id").eq("id", existing.id).maybeSingle();
+    if (dono && dono.empresa_id !== empresaId) {
+      return { ok: false, erro: "Este e-mail já tem acesso ao sistema em outra conta. Use outro e-mail." };
+    }
 
     // Gera link de recuperação/primeiro acesso para o usuário existente
     const { data: recData } = await admin.auth.admin.generateLink({
@@ -218,6 +225,9 @@ export async function atualizarUsuario(dados: {
     .select("papel, ativo, empresa_id")
     .eq("id", dados.id)
     .single();
+  if (!usuarioAtual || usuarioAtual.empresa_id !== (await operadorLogado())?.empresaId) {
+    return { ok: false, erro: "Usuário não encontrado." };
+  }
 
   if (usuarioAtual?.papel === "ADMIN" && (papel !== "ADMIN" || !dados.ativo)) {
     const { count } = await admin
@@ -271,6 +281,12 @@ export async function reenviarConvite(
   origin?: string
 ): Promise<ResultadoUsuario<{ linkAtivacao?: string }>> {
   const admin = createAdminClient();
+
+  const operador = await operadorLogado();
+  const { data: alvo } = await admin.from("perfis").select("empresa_id").eq("id", usuarioId).maybeSingle();
+  if (!operador || !alvo || (alvo.empresa_id !== operador.empresaId && !operador.donoPlataforma)) {
+    return { ok: false, erro: "Usuário não encontrado." };
+  }
 
   const { data: authUser, error: authError } = await admin.auth.admin.getUserById(usuarioId);
   if (authError || !authUser?.user?.email) {

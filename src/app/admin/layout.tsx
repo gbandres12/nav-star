@@ -7,7 +7,10 @@ import { operadorAtual } from "@/lib/sessao";
 import { getConfig } from "@/lib/data/utils";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: { default: "Gestão", template: "%s · Gestão São Tomé" } };
+export async function generateMetadata() {
+  const { empresa } = await getConfig();
+  return { title: { default: "Gestão", template: `%s · ${empresa.nome}` } };
+}
 
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   // Sessão e configuração em paralelo (antes uma esperava a outra)
@@ -16,10 +19,10 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   const empresa = config.empresa;
   return (
     <div className="min-h-screen lg:flex">
-      <Sidebar papel={op.papel} />
+      <Sidebar acesso={{ papel: op.papel, setores: op.setores, donoPlataforma: op.donoPlataforma }} empresa={empresa.nome} />
       <div className="min-w-0 flex-1">
         <header className="no-print flex flex-wrap items-center justify-end gap-3 border-b border-slate-200 bg-white px-4 py-2 lg:h-16 lg:px-8 lg:py-0">
-          {podeAcessar(op.papel, "/admin/vender") && (
+          {podeAcessar(op, "/admin/vender") && (
             <Link href="/admin/vender" className="btn hidden bg-emerald-500 text-white hover:bg-emerald-600 lg:inline-flex">
               <ShoppingCart size={16} /> Vender passagens
             </Link>

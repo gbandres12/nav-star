@@ -158,7 +158,7 @@ export function PrimeiroAcessoForm() {
           <CheckCircle2 size={14} className="text-rio-700" /> O que acontece a seguir?
         </p>
         <p className="text-slate-600">
-          Ao salvar sua senha, você será direcionado para o painel operacional da São Tomé Expresso com um guia passo a passo da sua função.
+          Ao salvar sua senha, você será direcionado para o painel operacional com um guia passo a passo da sua função.
         </p>
       </div>
 

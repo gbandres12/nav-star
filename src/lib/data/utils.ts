@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import { CONFIG_PADRAO } from "../padroes";
+import { CONFIG_CLIENTE, CONFIG_PADRAO } from "../padroes";
 import { addMinutes } from "../format";
 import { cidades, portos, linhas, embarcacoes } from "./catalogo";
 import { assentosOcupados, viagensAdmin, viagem } from "./viagens";
@@ -194,11 +194,12 @@ export const getConfig = cache(async (): Promise<Configuracao> => {
     supabase.from("empresa_publica").select("*").limit(1).maybeSingle(),
     supabase.from("descontos_tipo_passageiro").select("*"),
     // Só o usuário logado da empresa lê estas duas; para o visitante, valem os padrões
-    supabase.from("empresas").select("multa_cancelamento_pct,horas_cancelamento_sem_multa,taxa_sistema_pct").limit(1).maybeSingle(),
+    supabase.from("empresas").select("*").limit(1).maybeSingle(),
     supabase.from("configuracoes_bilhete" as never).select("*").limit(1).maybeSingle(),
   ]);
-  const p = CONFIG_PADRAO;
   const e = (emp ?? {}) as Record<string, unknown>;
+  // Os padrões são os dados reais da São Tomé (CNPJ, WhatsApp): outro cliente nunca pode herdá-los
+  const p = !emp || (interna as { site_publico?: boolean } | null)?.site_publico !== false ? CONFIG_PADRAO : CONFIG_CLIENTE;
   const whatsapps = Array.isArray(e.whatsapps) && e.whatsapps.length
     ? (e.whatsapps as { cidade: string; numero: string }[]).map((w) => ({ ...w, link: `55${String(w.numero).replace(/\D/g, "")}` }))
     : p.empresa.whatsapps;

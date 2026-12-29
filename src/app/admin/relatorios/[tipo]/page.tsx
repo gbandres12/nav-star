@@ -12,7 +12,7 @@ import { buscarBaseDeDadosParaRelatorios } from "@/lib/data/relatorios";
 export const metadata = { title: "Relatório" };
 
 export default async function RelatorioPage({ params, searchParams }: PageProps<"/admin/relatorios/[tipo]">) {
-  await garantirAcesso("/admin/relatorios");
+  await garantirAcesso(`/admin/relatorios/${(await params).tipo}`);
   const { tipo } = await params;
   const f = lerFiltros(await searchParams);
   const r = await gerarRelatorio(tipo, f);

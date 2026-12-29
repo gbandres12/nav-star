@@ -26,6 +26,7 @@ export default async function Painel({ searchParams }: PageProps<"/admin">) {
     pedidosAConferir(),
     listarLinhas(),
   ]);
+  const temEncomendas = !!user?.setores.includes("ENCOMENDAS");
   const nomeLinha = (id: string) => linhas.find((l) => l.id === id)?.nome ?? "";
 
   return (
@@ -66,7 +67,7 @@ export default async function Painel({ searchParams }: PageProps<"/admin">) {
         <Stat label="Total vendido" value={money(r.total)} hint={`${r.pedidos} pedidos pagos`} icon={<Banknote size={18} />} />
         <Stat label="Líquido da empresa" value={money(r.total - r.taxas - r.comissao)} hint={`Comissão agências ${money(r.comissao)} · Taxas ${money(r.taxas)}`} icon={<Landmark size={18} />} />
         <Stat label="Passagens vendidas" value={r.passagens.toLocaleString("pt-BR")} hint={`Ticket médio ${money(r.pedidos ? r.total / r.pedidos : 0)}`} icon={<Ticket size={18} />} />
-        <Stat label="Fretes de encomendas" value={money(r.fretes)} hint={`${r.encomendas} encomendas recebidas`} icon={<Package size={18} />} />
+        {temEncomendas && <Stat label="Fretes de encomendas" value={money(r.fretes)} hint={`${r.encomendas} encomendas recebidas`} icon={<Package size={18} />} />}
       </div>
 
       <div className="card mt-6 p-5 sm:p-6">
@@ -112,7 +113,7 @@ export default async function Painel({ searchParams }: PageProps<"/admin">) {
         </div>
 
         <div className="card p-5">
-          <div className="mb-3 flex items-center justify-between">
+          {temEncomendas && <><div className="mb-3 flex items-center justify-between">
             <h2 className="font-bold">Encomendas aguardando ação</h2>
             <Link href="/admin/encomendas" className="text-sm font-semibold text-rio-700 hover:underline">Ver</Link>
           </div>
@@ -126,7 +127,8 @@ export default async function Painel({ searchParams }: PageProps<"/admin">) {
               <p className="text-xs text-amber-700">aguardando retirada</p>
             </div>
           </div>
-          <h3 className="mt-6 mb-2 text-sm font-bold">Últimos pedidos</h3>
+          </>}
+          <h3 className="mt-6 mb-2 text-sm font-bold first:mt-0">Últimos pedidos</h3>
           {ultimos.length === 0 && <p className="text-sm text-slate-500">Nenhum pedido ainda.</p>}
           <ul className="divide-y divide-slate-100">
             {ultimos.map((p) => (

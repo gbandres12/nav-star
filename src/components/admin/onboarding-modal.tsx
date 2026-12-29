@@ -30,7 +30,7 @@ type Step = {
 
 const TRILHAS: Record<PapelUsuario, { saudacao: string; papelLabel: string; steps: Step[] }> = {
   VENDEDOR: {
-    saudacao: "Bem-vindo ao Balcão de Vendas da São Tomé Expresso!",
+    saudacao: "Bem-vindo ao Balcão de Vendas!",
     papelLabel: "Operador de Vendas e Agência",
     steps: [
       {
@@ -111,7 +111,7 @@ const TRILHAS: Record<PapelUsuario, { saudacao: string; papelLabel: string; step
     ],
   },
   ADMIN: {
-    saudacao: "Painel de Administração Global — São Tomé Expresso",
+    saudacao: "Painel de Administração",
     papelLabel: "Administrador Geral",
     steps: [
       {

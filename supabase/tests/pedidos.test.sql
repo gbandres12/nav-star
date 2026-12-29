@@ -28,6 +28,10 @@ insert into public.empresas (id, razao_social, nome_fantasia, cnpj, email, telef
   ('e4444444-4444-4444-4444-444444444444', 'Navegação Job', 'Job Star', '00.000.004/0001-04', 'job@teste.com', '92999990004', 30)
 on conflict (id) do nothing;
 
+-- O site de vendas é o da Navegação Solimões
+update public.empresas set site_publico = false;
+update public.empresas set site_publico = true where id = 'e3333333-3333-3333-3333-333333333333';
+
 -- 1.3 Perfis
 insert into public.perfis (id, empresa_id, nome, papel, ativo) values
   ('c0000000-0000-0000-0000-000000000001', 'e3333333-3333-3333-3333-333333333333', 'Admin Pedidos', 'ADMIN', true),
@@ -41,10 +45,10 @@ insert into public.cidades (id, nome, uf, sigla, slug) values
   ('cc000000-0000-0000-0000-000000000003', 'Santarém Teste', 'PA', 'STM', 'santarem-ped-test')
 on conflict (id) do nothing;
 
-insert into public.portos (id, cidade_id, nome, taxa_embarque) values
-  ('ff000000-0000-0000-0000-000000000001', 'cc000000-0000-0000-0000-000000000001', 'Porto Manaus', 10.00),
-  ('ff000000-0000-0000-0000-000000000002', 'cc000000-0000-0000-0000-000000000002', 'Porto Parintins', 5.00),
-  ('ff000000-0000-0000-0000-000000000003', 'cc000000-0000-0000-0000-000000000003', 'Porto Santarém', 8.00)
+insert into public.portos (id, empresa_id, cidade_id, nome, taxa_embarque) values
+  ('ff000000-0000-0000-0000-000000000001', 'e3333333-3333-3333-3333-333333333333', 'cc000000-0000-0000-0000-000000000001', 'Porto Manaus', 10.00),
+  ('ff000000-0000-0000-0000-000000000002', 'e3333333-3333-3333-3333-333333333333', 'cc000000-0000-0000-0000-000000000002', 'Porto Parintins', 5.00),
+  ('ff000000-0000-0000-0000-000000000003', 'e3333333-3333-3333-3333-333333333333', 'cc000000-0000-0000-0000-000000000003', 'Porto Santarém', 8.00)
 on conflict (id) do nothing;
 
 -- 1.5 Embarcações e Assentos

@@ -2,6 +2,8 @@ import "server-only";
 import { cache } from "react";
 import { createAdminClient } from "../supabase/admin";
 import { createClient } from "../supabase/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { usuarioAtual } from "../auth";
 import { normalizarChave, type RecebedorPix, type TipoChavePix } from "../pix";
 
 // Recebedor PIX da empresa (aba "Pagamento" das configurações). A leitura usa a chave do servidor porque o site
@@ -18,12 +20,13 @@ type LinhaPix = {
   minutos_reserva_site: number | null;
 };
 
+/** PIX da empresa do operador logado; para o visitante, o da empresa do site */
 export const configPix = cache(async (): Promise<ConfigPix> => {
-  const { data } = await createAdminClient()
+  const empresaId = (await usuarioAtual())?.empresaId;
+  const consulta = (createAdminClient() as unknown as SupabaseClient)
     .from("empresas")
-    .select("pix_tipo, pix_chave, pix_nome, pix_cidade, horas_confirmacao_pix, minutos_reserva_site")
-    .limit(1)
-    .maybeSingle();
+    .select("pix_tipo, pix_chave, pix_nome, pix_cidade, horas_confirmacao_pix, minutos_reserva_site");
+  const { data } = await (empresaId ? consulta.eq("id", empresaId) : consulta.eq("site_publico", true)).maybeSingle();
   const e = data as LinhaPix | null;
   const completo = e?.pix_tipo && e.pix_chave && e.pix_nome && e.pix_cidade;
   return {

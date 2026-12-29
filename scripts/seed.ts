@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { seed as generateSeedData } from "../src/lib/seed";
+import { SETORES } from "../src/lib/setores";
 import type { Database } from "../src/lib/supabase/database.types";
 
 /**
@@ -56,6 +57,8 @@ async function runSeed() {
       telefone: raw.config.empresa.whatsapps[0]?.numero || "(92) 99127-4661",
       whatsapp: raw.config.empresa.whatsapp,
       minutos_reserva_site: raw.config.empresa.minutosReservaSite,
+      site_publico: true,
+      setores: SETORES.map((x) => x.id),
     },
     { onConflict: "cnpj" }
   );
@@ -85,6 +88,7 @@ async function runSeed() {
     const { error } = await supabase.from("portos").upsert(
       {
         id: pId,
+        empresa_id: empresaId,
         cidade_id: toUuid(p.cidadeId),
         nome: p.nome,
         endereco: p.endereco || null,

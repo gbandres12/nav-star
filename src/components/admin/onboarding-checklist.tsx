@@ -194,7 +194,7 @@ export function OnboardingChecklist({
               </span>
             </h3>
             <p className="text-xs text-slate-500">
-              Complete as etapas iniciais recomendadas para sua função na São Tomé Expresso
+              Complete as etapas iniciais recomendadas para sua função
             </p>
           </div>
         </div>

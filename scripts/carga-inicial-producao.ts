@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { seed } from "../src/lib/seed";
+import { SETORES } from "../src/lib/setores";
 import type { Database } from "../src/lib/supabase/database.types";
 
 /**
@@ -85,6 +86,8 @@ async function main() {
         telefone: raw.config.empresa.whatsapps[0]?.numero ?? "",
         whatsapp: raw.config.empresa.whatsapp,
         minutos_reserva_site: raw.config.empresa.minutosReservaSite,
+        site_publico: true,
+        setores: SETORES.map((x) => x.id),
       },
       { onConflict: "cnpj" },
     ),
@@ -130,7 +133,7 @@ async function main() {
   for (const p of portos)
     ok(
       await sb.from("portos").upsert(
-        { id: uuid(`porto:${p.id}`), cidade_id: cidadeId.get(p.cidadeId)!, nome: p.nome, endereco: p.endereco || null, taxa_embarque: p.taxaEmbarque, ativo: true },
+        { id: uuid(`porto:${p.id}`), empresa_id: eid, cidade_id: cidadeId.get(p.cidadeId)!, nome: p.nome, endereco: p.endereco || null, taxa_embarque: p.taxaEmbarque, ativo: true },
         { onConflict: "id" },
       ),
       `porto ${p.nome}`,

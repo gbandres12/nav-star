@@ -36,7 +36,7 @@ export function UsuarioForm({
     const limpo = telefone.replace(/\D/g, "");
     const ddi = limpo.length <= 11 ? `55${limpo}` : limpo;
     const msg = encodeURIComponent(
-      `Olá, ${nome || "colaborador"}! Aqui está seu acesso operacional ao sistema São Tomé Expresso:\n\n${link}\n\nClique no link acima para definir sua senha e começar.`
+      `Olá, ${nome || "colaborador"}! Aqui está seu acesso operacional ao sistema:\n\n${link}\n\nClique no link acima para definir sua senha e começar.`
     );
     return limpo ? `https://wa.me/${ddi}?text=${msg}` : `https://wa.me/?text=${msg}`;
   };

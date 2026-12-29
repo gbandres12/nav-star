@@ -18,11 +18,12 @@ export const usuarioAtual = cache(async (): Promise<Usuario | null> => {
 
   const { data: perfil, error: perfilError } = await supabase
     .from("perfis")
-    .select(`*, perfis_linhas (*)`)
+    .select(`*, perfis_linhas (*), empresa:empresas (*)`)
     .eq("id", user.id)
     .maybeSingle();
 
-  if (perfilError || !perfil || !perfil.ativo) return null;
+  // Empresa suspensa: a RLS não devolve a empresa, e o acesso cai junto
+  if (perfilError || !perfil || !perfil.ativo || !perfil.empresa) return null;
 
   // Atualiza último acesso fora do caminho da resposta e no máximo a cada 5 minutos
   const ultimo = perfil.ultimo_acesso ? new Date(perfil.ultimo_acesso).getTime() : 0;

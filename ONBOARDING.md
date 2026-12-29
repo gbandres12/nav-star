@@ -30,9 +30,12 @@ Um único sistema cobre:
   poltrona **só no trecho dele**. A mesma poltrona pode ser vendida duas vezes na mesma viagem se os trechos não se
   sobrepõem (ex.: Manaus→Parintins e Parintins→Santarém).
 - **Tarifa** é por trecho (`tarifas_trecho`), não por linha.
-- **Taxa de embarque** vem do **porto de origem** (cadastro em *Portos*). Hoje **só Santarém cobra** (R$ 5,00); os
-  demais estão em R$ 0. Exceções por trecho ficam em *Trechos*. No balcão o vendedor pode desligar/alterar a taxa
-  naquela venda; no site sempre segue o cadastro.
+- **Taxa de embarque**: o valor do **trecho** (tela *Trechos*) tem prioridade; só quando ele está vazio vale o do **porto
+  de origem** (tela *Portos*). Confira as duas telas antes de afirmar quanto se cobra. No balcão o vendedor pode
+  desligar/alterar a taxa naquela venda; no site sempre segue o cadastro.
+- **Cliente** (tabela `empresas`): a plataforma atende várias empresas no mesmo banco. Cada uma tem os **setores**
+  contratados (`src/lib/setores.ts`) e pode ser suspensa. Só o dono da plataforma (`perfis.dono_plataforma`) vê
+  *Clientes*. O site de vendas mostra apenas a empresa com `site_publico`.
 - **Tipos de passageiro**: inteira, meia, gratuidades, criança de colo (sem poltrona). Alguns tipos são isentos de taxa
   (`descontos_tipo_passageiro.isento_taxa`).
 - **Pedido** agrupa as **passagens** de uma compra. Canal: `SITE`, `BALCAO`, `AGENCIA`.
@@ -178,7 +181,7 @@ Não há testes automatizados de front; teste o fluxo afetado na mão no navegad
 - **Toda** mudança de esquema vira um arquivo em `supabase/migrations/` com nome `AAAAMMDDHHMMSS_descricao.sql`.
   Nunca altere tabela direto pelo painel do Supabase sem migration.
 - **Nunca edite uma migration já aplicada** — crie uma nova.
-- Tabela nova → **habilite RLS e crie as policies** na mesma migration.
+- Tabela nova → coluna `empresa_id`, **RLS habilitada e policies por empresa** na mesma migration.
 - Função `SECURITY DEFINER` → **checar o papel do usuário dentro da função** e definir `search_path`.
 - Depois de mudar o esquema: `npm run db:types`.
 - Rodar `get_advisors` (segurança) do Supabase após mudanças.
@@ -189,7 +192,8 @@ Não há testes automatizados de front; teste o fluxo afetado na mão no navegad
 - Converter dados do banco em `data/map.ts`; o resto do app usa os tipos de `types.ts` (camelCase).
 - Valores de dinheiro: arredondar com 2 casas; datas sempre no **fuso de Manaus** (`lib/format.ts`).
 - Relatório novo: adicionar em `relatorios-lista.ts` e um gerador em `GERADORES` (`relatorios.ts`).
-- Rota nova no admin: adicionar em `permissoes.ts`.
+- Rota nova no admin: adicionar em `permissoes.ts` e em `setores.ts`.
+- Consulta com `admin.ts` **sempre** filtra por empresa: essa chave ignora a RLS e enxerga todos os clientes.
 - Textos da interface em **português**.
 
 ### Git

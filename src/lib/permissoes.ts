@@ -1,4 +1,5 @@
-import type { PapelUsuario } from "./types";
+import type { PapelUsuario, Usuario } from "./types";
+import { setorDaRota } from "./setores";
 
 // Quem acessa cada área do painel. Usado pela sidebar (esconde itens) e pelas páginas/ações (bloqueia).
 // Na Fase A o banco repete estas regras nas policies de RLS — esta tabela não é a única barreira.
@@ -32,7 +33,13 @@ export const ACESSO: [prefixo: string, papeis: PapelUsuario[]][] = [
   ["/admin", TODOS],
 ];
 
-export function podeAcessar(papel: PapelUsuario, rota: string) {
+/** Quem está no painel: o papel dentro da empresa, os setores que ela contratou e se é o dono da plataforma */
+export type Acesso = Pick<Usuario, "papel" | "setores" | "donoPlataforma">;
+
+export function podeAcessar({ papel, setores, donoPlataforma }: Acesso, rota: string) {
+  if (rota === "/admin/clientes" || rota.startsWith("/admin/clientes/")) return donoPlataforma;
+  const setor = setorDaRota(rota);
+  if (setor && !setores.includes(setor)) return false;
   const regra = ACESSO.find(([p]) => rota === p || rota.startsWith(p + "/"));
   return !regra || regra[1].includes(papel);
 }

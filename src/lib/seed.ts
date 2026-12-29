@@ -262,13 +262,14 @@ export function seed(now = new Date()): Db {
     { id: "ag-juruti", nome: "Juruti Viagens", cidadeId: "juruti", comissaoPercentual: 10, ativa: true },
   ];
 
+  const daEmpresa = { empresaId: "", empresaNome: "", setores: [], donoPlataforma: false };
   const usuarios: Usuario[] = [
-    { id: "u-admin", nome: "Administrador", email: "admin@saotome.com.br", papel: "ADMIN", ativo: true, linhasPermitidas: [], ultimoAcesso: now.toISOString() },
-    { id: "u-gerente", nome: "Cláudia Tavares", email: "claudia@saotome.com.br", papel: "GERENTE", ativo: true, linhasPermitidas: [], ultimoAcesso: addDays(now, -1).toISOString() },
-    { id: "u-balcao-mao", nome: "Edson Lima", email: "edson@saotome.com.br", papel: "VENDEDOR", ativo: true, linhasPermitidas: [], ultimoAcesso: addMinutes(now, -40).toISOString() },
-    { id: "u-balcao-stm", nome: "Keila Farias", email: "keila@saotome.com.br", papel: "VENDEDOR", ativo: true, linhasPermitidas: ["santarem-manaus"], ultimoAcesso: addDays(now, -2).toISOString() },
-    { id: "u-agencia-pin", nome: "Railson Batista", email: "railson@parintinstur.com", papel: "VENDEDOR", agenciaId: "ag-parintins", ativo: true, linhasPermitidas: [], ultimoAcesso: addDays(now, -1).toISOString() },
-    { id: "u-conferente", nome: "Wesley Brito", email: "wesley@saotome.com.br", papel: "CONFERENTE", ativo: true, linhasPermitidas: [], ultimoAcesso: addDays(now, -3).toISOString() },
+    { ...daEmpresa, id: "u-admin", nome: "Administrador", email: "admin@saotome.com.br", papel: "ADMIN", ativo: true, linhasPermitidas: [], ultimoAcesso: now.toISOString() },
+    { ...daEmpresa, id: "u-gerente", nome: "Cláudia Tavares", email: "claudia@saotome.com.br", papel: "GERENTE", ativo: true, linhasPermitidas: [], ultimoAcesso: addDays(now, -1).toISOString() },
+    { ...daEmpresa, id: "u-balcao-mao", nome: "Edson Lima", email: "edson@saotome.com.br", papel: "VENDEDOR", ativo: true, linhasPermitidas: [], ultimoAcesso: addMinutes(now, -40).toISOString() },
+    { ...daEmpresa, id: "u-balcao-stm", nome: "Keila Farias", email: "keila@saotome.com.br", papel: "VENDEDOR", ativo: true, linhasPermitidas: ["santarem-manaus"], ultimoAcesso: addDays(now, -2).toISOString() },
+    { ...daEmpresa, id: "u-agencia-pin", nome: "Railson Batista", email: "railson@parintinstur.com", papel: "VENDEDOR", agenciaId: "ag-parintins", ativo: true, linhasPermitidas: [], ultimoAcesso: addDays(now, -1).toISOString() },
+    { ...daEmpresa, id: "u-conferente", nome: "Wesley Brito", email: "wesley@saotome.com.br", papel: "CONFERENTE", ativo: true, linhasPermitidas: [], ultimoAcesso: addDays(now, -3).toISOString() },
   ];
 
   // Vendas simuladas

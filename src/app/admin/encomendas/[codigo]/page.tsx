@@ -1,3 +1,4 @@
+import { garantirAcesso } from "@/lib/sessao";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
@@ -15,6 +16,7 @@ export const metadata = { title: "Encomenda" };
 const FLUXO_ENCOMENDA: StatusEncomenda[] = ["RECEBIDA", "EMBARCADA", "EM_TRANSITO", "DISPONIVEL_RETIRADA", "ENTREGUE"];
 
 export default async function EncomendaDetalhe({ params }: PageProps<"/admin/encomendas/[codigo]">) {
+  await garantirAcesso("/admin/encomendas");
   const { codigo } = await params;
   const e = await encomendaPorCodigo(codigo);
   if (!e) notFound();

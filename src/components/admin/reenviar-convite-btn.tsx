@@ -42,7 +42,7 @@ export function ReenviarConviteBtn({
     const limpo = (telefone || "").replace(/\D/g, "");
     const ddi = limpo.length <= 11 ? `55${limpo}` : limpo;
     const msg = encodeURIComponent(
-      `Olá, ${nome}! Aqui está seu link de acesso e redefinição ao sistema da São Tomé Expresso:\n\n${link}`
+      `Olá, ${nome}! Aqui está seu link de acesso e redefinição ao sistema:\n\n${link}`
     );
     return limpo ? `https://wa.me/${ddi}?text=${msg}` : `https://wa.me/?text=${msg}`;
   };
